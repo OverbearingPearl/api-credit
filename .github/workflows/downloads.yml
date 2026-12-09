@@ -1,11 +1,10 @@
 name: Downloads
 
 # The one mail in this suite that is a number rather than an event: how many
-# times MELPA has served the package.  It runs daily, as this project has
-# always run it: the count moves slowly, so most days that is the same
-# sentence with a new timestamp -- accepted deliberately, because the only
-# state that would let this send on change is a tagged record, which is a
-# worse trade than a predictable cron.
+# times MELPA has served the package.  It is weekly, not daily, because the
+# count moves slowly enough that a daily mail would be the same sentence with
+# a new timestamp -- and because the only state that would let this send on
+# change is a tagged record, which is a worse trade than a predictable cron.
 #
 # A package with no recipe yet is silence: `melpa-status` answers that with
 # one 404 and this job ends with a green summary saying so.  The announcement
@@ -16,10 +15,9 @@ name: Downloads
 #   SMTP_HOST  SMTP_PORT  SMTP_USER  SMTP_PASS  NOTIFY_EMAIL
 on:
   schedule:
-    # Daily, 23:25 UTC: after perf (04:00) and the MELPA probe (04:20) have
-    # had the day to run, so a red perf gate is already in the inbox before
-    # the count arrives.
-    - cron: '25 23 * * *'
+    # Mondays, 04:40 UTC: after perf (04:00) and the MELPA probe (04:20), so
+    # a red perf gate is already in the inbox before the count arrives.
+    - cron: '40 4 * * 1'
   workflow_dispatch:
 
 permissions:
