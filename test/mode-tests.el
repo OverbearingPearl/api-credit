@@ -78,13 +78,36 @@
   (:given ((api-credit-mode t)
            (api-credit-active-providers '(openrouter deepseek moonshot))
            (api-credit--state (make-hash-table :test 'eq))
-           (api-credit--current-index 0)
+           (api-credit--current-index 1)
            (api-credit-mode-string "")
-           (saved-default (default-value 'api-credit-default-provider))))
-  (:when (customize-set-variable 'api-credit-default-provider 'deepseek))
-  (:then (= api-credit--current-index 1))
-  (:then (string-match-p "deepseek" api-credit-mode-string))
-  (:cleanup (setq-default api-credit-default-provider saved-default)))
+           ((symbol-function 'force-mode-line-update)
+            (lambda (&optional _) nil))))
+  (:when (api-credit--update-mode-string))
+  (:then (equal api-credit-mode-string " [   ]¥--(deepseek)")))
+
+(ert-gwt-deftest
+  (:given ((providers '(openrouter deepseek moonshot))
+           (index nil)))
+  (:when (setq index (api-credit--resolve-current-index 'deepseek providers)))
+  (:then (equal index 1)))
+
+(ert-gwt-deftest
+  (:given ((providers '(openrouter deepseek moonshot))
+           (index nil)))
+  (:when (setq index (api-credit--resolve-current-index 'moonshot providers)))
+  (:then (equal index 2)))
+
+(ert-gwt-deftest
+  (:given ((providers '(openrouter deepseek moonshot))
+           (index nil)))
+  (:when (setq index (api-credit--resolve-current-index 'nowhere providers)))
+  (:then (equal index 0)))
+
+(ert-gwt-deftest
+  (:given ((providers '(openrouter deepseek moonshot))
+           (index nil)))
+  (:when (setq index (api-credit--resolve-current-index nil providers)))
+  (:then (equal index 0)))
 
 ;; ---------- Commands ----------
 

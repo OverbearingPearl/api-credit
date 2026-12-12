@@ -609,7 +609,9 @@ When NO-RETRY is non-nil, transient failures are not rescheduled."
           (api-credit--update-state sym :error 'parse)))
     (api-credit--update-state sym type val)
     (unless no-retry
-      (when (memq type '(timeout curl-failed url-failed http json))
+      ;; TYPE is :error here; VAL carries the error symbol the fetch
+      ;; reported (timeout, http, ...), so VAL is what decides a retry.
+      (when (memq val '(timeout curl-failed url-failed http json))
         (api-credit--schedule-retry sym)))))
 
 (defun api-credit--schedule-retry (provider)
@@ -742,6 +744,15 @@ Interactive command that displays formatted tooltip in minibuffer."
   (interactive)
   (message "%s" (api-credit--format-tooltip)))
 
+(defun api-credit--resolve-current-index (provider providers)
+  "Return the index of PROVIDER in PROVIDERS, or 0 when it is absent.
+A nil PROVIDER means no default was set, so the first provider is used.
+Kept apart from `api-credit--mode-start' so the choice can be tested
+without the timers and processes that surround it."
+  (if provider
+      (or (cl-position provider providers) 0)
+    0))
+
 (defun api-credit--mode-start ()
   "Start periodic polling and display for `api-credit-mode'."
   ;; Cancel any retry timers left from a previous session.
@@ -755,10 +766,8 @@ Interactive command that displays formatted tooltip in minibuffer."
         (remove (list :eval (quote api-credit-mode-string)) global-mode-string))
   ;; Set initial provider: default if valid, otherwise first active.
   (setq api-credit--current-index
-        (or (and api-credit-default-provider
-                 (cl-position api-credit-default-provider
-                              api-credit-active-providers))
-            0))
+        (api-credit--resolve-current-index
+         api-credit-default-provider api-credit-active-providers))
   (api-credit--poll-all)
   (setq api-credit--timer
         (run-with-timer api-credit-poll-interval
